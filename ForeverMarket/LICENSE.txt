@@ -1,0 +1,23 @@
+Forever Market - Proprietary Software License
+
+Copyright (c) 2026 qip pie - EuPVP.
+All rights reserved.
+
+Forever Market is proprietary software. All intellectual property rights held by the copyright owner in this software, including its original source code, design, documentation, and future modifications, are exclusively reserved to qip pie - EuPVP for the maximum duration permitted by applicable law.
+
+Permission is granted to install and use the software for personal, non-commercial gameplay.
+
+Without prior written permission from the copyright owner, no person may:
+- Redistribute or republish the software.
+- Modify or distribute derivative versions.
+- Sell, sublicense, or commercially exploit the software.
+- Incorporate its proprietary source code into other projects.
+- Remove or alter copyright, license, or author notices.
+
+No ownership rights are transferred to users of the software.
+
+The software is provided "AS IS", without warranty of any kind, express or implied, to the extent permitted by applicable law.
+
+Forever Market is an independent addon and is not affiliated with or endorsed by Blizzard Entertainment.
+
+All rights not expressly granted are reserved.
