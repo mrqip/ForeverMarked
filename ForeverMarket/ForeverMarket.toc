@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Forever Market
+## Author: qip pie - EuPVP
+## Notes: Shopping lists and auction price history
+## Version: 0.2.8
+## SavedVariables: ForeverBuyDB
+ForeverMarket.lua
