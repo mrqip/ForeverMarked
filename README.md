@@ -2,7 +2,7 @@
 
 **Auction House price tracking, shopping lists and historical market analysis for World of Warcraft: Forever.**
 
-![Version](https://img.shields.io/badge/version-0.3.3-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
+![Version](https://img.shields.io/badge/version-0.3.5-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
 
 Developed by **qip pie - EuPVP**.
 
@@ -32,21 +32,21 @@ Forever Market helps you decide when to buy items by collecting Auction House pr
 | Game | World of Warcraft: Forever |
 | Tested client | 1.60.1 (build 71346) |
 | Interface | 16001 |
-| Current version | 0.3.3 |
+| Current version | 0.3.5 |
 | Dependencies | None |
 
 The full browse scanner and shopping list item addition have been confirmed working in earlier builds on this client. Other client versions and all features of the latest build have not been comprehensively tested.
 
-## Changes in v0.3.3
+## Changes in v0.3.5
 
 - Both scan modes now use browse minimum prices, avoiding the previous item buyout division issue.
 - Shopping list scans match exact item IDs and handle browse pagination.
 - Categories, item icons, price diagnostics and history reset controls have been added.
 - Previously recorded incorrect prices are not automatically removed.
 
-The v0.3.3 changes still require in-game verification.
+The v0.3.5 changes still require in-game verification.
 
-## History reset controls (v0.3.3)
+## History reset controls (v0.3.5)
 
 The **Reset pricehistory** menu is located below the graph time-range controls. It is collapsed by default; click to reveal the reset buttons and explanations. The graph and window resize automatically when the menu opens or closes.
 
@@ -63,6 +63,16 @@ All resets require confirmation and preserve shopping lists, quantities and late
 - Missing observations are not fabricated. Both item and list graphs use the updated range handling.
 
 In-game verification of this update is pending.
+
+## Purchasing and low-price alarms (v0.3.4–v0.3.5)
+
+- Each item has a Buy button after its total price.
+- Buy all appears beneath the visible item rows and queues the entire selected list.
+- The purchase queue supports searching, manually marking purchases complete, skipping and cancelling. Actual purchases must be confirmed in the native Auction House; automated purchasing and live quote protection are not implemented.
+- Item alarm sets a unit-price target; List alarm sets an estimated total-price target. Enter targets in gold, or 0 to disable.
+- Alarms are evaluated after completed scans using fresh observations, trigger at or below the target, and rearm above it. Notifications include a popup, chat and sound where supported.
+
+In-game verification of these changes is pending.
 
 ## Installation
 
@@ -125,7 +135,7 @@ Graphs reflect observed scans, not continuous market monitoring or guaranteed fu
 
 The current addon stores its data locally using WoW SavedVariables (`ForeverBuyDB`). It does not connect to an external web service.
 
-Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.3.3.
+Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.3.5.
 
 ## License
 
