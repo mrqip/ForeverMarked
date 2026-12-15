@@ -2,9 +2,9 @@
 -- See LICENSE.txt for license terms.
 local addonName = ...
 local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-local version = getMetadata and getMetadata(addonName or 'ForeverMarket', 'Version') or '0.3.0'
+local version = getMetadata and getMetadata(addonName or 'ForeverMarket', 'Version') or '0.3.1'
 local f=CreateFrame('Frame','ForeverMarketFrame',UIParent,'BackdropTemplate')
-f:SetSize(1000,735); f:SetPoint('CENTER'); f:Hide(); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetScript('OnDragStart',f.StartMoving); f:SetScript('OnDragStop',f.StopMovingOrSizing)
+f:SetSize(1000,855); f:SetScale(math.min(1,(UIParent:GetHeight()-24)/855,(UIParent:GetWidth()-24)/1000)); f:SetPoint('CENTER'); f:Hide(); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetScript('OnDragStart',f.StartMoving); f:SetScript('OnDragStop',f.StopMovingOrSizing)
 f.title=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.title:SetPoint('TOP',0,-5); f.title:SetText('Forever Market  v'..version); local authorLabel=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); authorLabel:SetPoint('TOP',f.title,'BOTTOM',0,-2); authorLabel:SetText('by qip pie - EuPVP'); f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=1}); f:SetBackdropColor(0,0,0,.85); f:SetBackdropBorderColor(.45,.36,.18,1); f.title:SetTextColor(1,.82,.4); local close=CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT')
 local db,market,selected,opened,pending,lastRequest
 local function label(x,y,text) local s=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); s:SetPoint('TOPLEFT',x,y); s:SetText(text); return s end
@@ -34,15 +34,15 @@ local function itemTip(owner,id)
  GameTooltip:AddLine(m and (m.source..' | '..date('%a %d %b %H:%M',m.t)) or 'Price source/time: legacy or unknown');GameTooltip:Show()
 end
 local function panel(x,y,w,h) local p=CreateFrame('Frame',nil,f,'BackdropTemplate');p:SetPoint('TOPLEFT',x,y);p:SetSize(w,h);p:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=1});p:SetBackdropColor(.06,.06,.06,.6);p:SetBackdropBorderColor(.35,.29,.15,1);return p end
-panel(12,-96,220,625);panel(242,-96,746,625)
+panel(12,-96,220,745);panel(242,-96,746,745)
 label(24,-108,'Shopping lists');local listName=edit(24,-134,194);listName:SetMaxLetters(60)
 local heading=label(256,-108,'Shopping list');local item=edit(258,-140,360);local qty=edit(638,-140,65);qty:SetNumeric(false);qty:SetText('1');label(638,-123,'Quantity')
 local placeholder=item:CreateFontString(nil,'OVERLAY','GameFontDisable');placeholder:SetPoint('LEFT',5,0);placeholder:SetText('Search item name...')
-local summary=label(256,-404,'');local lastScan=label(580,-72,'Last scan: never');local graphTitle=label(256,-436,'Select an item to view price history');local stats=label(256,-690,'')
+local summary=label(256,-404,'');local lastScan=label(580,-72,'Last scan: never');local graphTitle=label(256,-436,'Select an item to view price history');local stats=label(256,-810,'')
 local function row(x,y,w,h) local r=CreateFrame('Button',nil,f);r:SetPoint('TOPLEFT',x,y);r:SetSize(w,h);r.bg=r:CreateTexture(nil,'BACKGROUND');r.bg:SetAllPoints();r.bg:SetColorTexture(.55,.39,.12,.45);r.bg:Hide();r:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD');return r end
 local function cell(r,x,w,align) local s=r:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');s:SetPoint('LEFT',x,0);s:SetWidth(w);s:SetJustifyH(align or 'LEFT');s:SetWordWrap(false);return s end
 local function selectList(n) selected=n;db.selected=n;activeID=nil;graphMode="list";itemOffset=0;listName:SetText(n);refresh() end
-for i=1,16 do local r=row(24,-218-(i-1)*27,194,25);r.text=cell(r,5,184);r:SetScript('OnClick',function(self) if self.key then selectList(self.key) end end);listRows[i]=r end
+for i=1,17 do local r=row(24,-218-(i-1)*27,194,25);r.text=cell(r,5,184);r:SetScript('OnClick',function(self) if self.key then selectList(self.key) end end);listRows[i]=r end
 local function validName() return listName:GetText():match('^%s*(.-)%s*$') end
 button(24,-164,94,'New list',function() if not db then return end;local n=validName();if n=='' or db.lists[n] then status:SetText('Enter a new, unique list name');return end;db.lists[n]={};listOffset=0;selectList(n) end)
 button(122,-164,96,'Rename',function() if not db then return end;local n=validName();if n=='' or db.lists[n] then status:SetText('Enter a new, unique list name');return end;db.lists[n]=db.lists[selected];db.lists[selected]=nil;for _,m in pairs(db.markets) do if m.listReset then m.listReset[n]=m.listReset[selected];m.listReset[selected]=nil end end;selectList(n) end)
@@ -60,8 +60,8 @@ r.qty:SetScript('OnEditFocusLost',commit);r.qty:SetScript('OnEnterPressed',funct
 local function scroll(delta,which) if which=='list' then listOffset=math.max(0,listOffset-delta) else itemOffset=math.max(0,itemOffset-delta) end;refresh() end
 for _,r in ipairs(listRows) do r:EnableMouseWheel(true);r:SetScript('OnMouseWheel',function(_,d) scroll(d,'list') end) end
 for _,r in ipairs(rows) do r:EnableMouseWheel(true);r:SetScript('OnMouseWheel',function(_,d) scroll(d,'item') end) end
-local plot=panel(316,-492,640,170);local axisTop=label(256,-492,'');local axisBottom=label(256,-650,'');local startLabel=label(316,-666,'');local endLabel=label(790,-666,'')
-local graphDetails=label(256,-705,'')
+local plot=panel(316,-612,640,170);local axisTop=label(256,-612,'');local axisBottom=label(256,-770,'');local startLabel=label(316,-786,'');local endLabel=label(790,-786,'')
+local graphDetails=label(256,-825,'')
 range=7*86400
 for i,v in ipairs({{'24h',86400},{'7 days',604800},{'30 days',2592000},{'All time',0}}) do button(256+(i-1)*100,-458,94,v[1],function() range=v[2];graph(activeID) end) end
 listModeButton=button(666,-458,145,'List history',function() graphMode='list';graph(activeID) end)
@@ -103,9 +103,21 @@ local function requestReset(kind)
   StaticPopup_Show('FM_RESET_HISTORY','Reset combined history for '..selected..' only?',nil,{market=market,list=selected})
  else StaticPopup_Show('FM_RESET_HISTORY','Clear all price history for this market?',nil,{market=market}) end
 end
-button(24,-680,62,'Reset item',function() requestReset('item') end)
-button(89,-680,62,'Reset list',function() requestReset('list') end)
-button(154,-680,64,'Reset all',function() requestReset('all') end)
+panel(252,-487,726,116)
+local resetTitle=label(262,-493,'Reset price history');resetTitle:SetTextColor(1,.82,.4)
+local resetInfo=label(262,-510,'Reset item: clears the selected item history across all lists.');resetInfo:SetTextColor(.85,.85,.85)
+local resetListInfo=label(262,-524,'Reset list: resets only the selected list combined graph.');resetListInfo:SetTextColor(.85,.85,.85)
+local resetAllInfo=label(262,-538,'Reset all: clears all history for the current market.');resetAllInfo:SetTextColor(.85,.85,.85)
+local function resetButton(x,text,kind)
+ local b=button(x,-554,145,text,function() requestReset(kind) end)
+ local bg=b:CreateTexture(nil,'OVERLAY');bg:SetAllPoints();bg:SetColorTexture(.55,.08,.08,.22)
+ b:GetFontString():SetTextColor(1,.65,.65)
+ return b
+end
+resetButton(262,'Reset item','item')
+resetButton(415,'Reset list','list')
+resetButton(568,'Reset all','all')
+local resetNote=label(262,-584,'Confirmation required. Shopping lists, quantities and latest prices are preserved.');resetNote:SetTextColor(.65,.65,.65)
 local suggestionBox=CreateFrame('Frame',nil,f,'BackdropTemplate');suggestionBox:SetPoint('TOPLEFT',item,'BOTTOMLEFT',0,-2);suggestionBox:SetSize(360,120);suggestionBox:SetFrameStrata('DIALOG');suggestionBox:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});suggestionBox:SetBackdropColor(.08,.08,.08,1);suggestionBox:Hide()
 for i=1,5 do local b=CreateFrame('Button',nil,suggestionBox,'UIPanelButtonTemplate');b:SetSize(350,23);b:SetPoint('TOPLEFT',5,-(i-1)*24);b:SetScript('OnClick',function(self) item:SetText(self.itemName);pickedID=self.itemID;pickedName=self.itemName;suggestionBox:Hide();item:ClearFocus();qty:SetFocus() end);b:SetScript('OnEnter',function(self) itemTip(self,self.itemID) end);b:SetScript('OnLeave',function() GameTooltip:Hide() end);suggestions[i]=b end
 item:SetScript('OnTextChanged',function(self,user) if user then pickedID=nil;pickedName=nil end;local text=self:GetText():lower();placeholder:SetShown(text=='');suggestionBox:Hide();if not user or not market or #text<2 then return end;local matches={};for id in pairs(market.latest) do local n=nameOf(id);if n:lower():find(text,1,true) then matches[#matches+1]={name=n,id=id} end end;table.sort(matches,function(a,b) return a.name<b.name end);for i,b in ipairs(suggestions) do local m=matches[i];b.itemName=m and m.name;b.itemID=m and m.id;if b.itemName then local c=category(b.itemID);local d=market.latest[b.itemID];b:SetText(b.itemName..' | '..c..' | '..money(d and d[1] and d[1].p));b:Show() else b:Hide() end end;if #matches>0 then suggestionBox:SetHeight(math.min(5,#matches)*24);suggestionBox:Show() end end)
