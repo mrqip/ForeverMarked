@@ -2,7 +2,7 @@
 -- See LICENSE.txt for license terms.
 local addonName = ...
 local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-local version = getMetadata and getMetadata(addonName or 'ForeverMarket', 'Version') or '0.3.3'
+local version = getMetadata and getMetadata(addonName or 'ForeverMarket', 'Version') or '0.3.5'
 local f=CreateFrame('Frame','ForeverMarketFrame',UIParent,'BackdropTemplate')
 f:SetSize(1000,765); f:SetScale(math.min(1,(UIParent:GetHeight()-24)/765,(UIParent:GetWidth()-24)/1000)); f:SetPoint('CENTER'); f:Hide(); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetScript('OnDragStart',f.StartMoving); f:SetScript('OnDragStop',f.StopMovingOrSizing)
 f.title=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.title:SetPoint('TOP',0,-5); f.title:SetText('Forever Market  v'..version); local authorLabel=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); authorLabel:SetPoint('TOP',f.title,'BOTTOM',0,-2); authorLabel:SetText('by qip pie - EuPVP'); f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=1}); f:SetBackdropColor(0,0,0,.85); f:SetBackdropBorderColor(.45,.36,.18,1); f.title:SetTextColor(1,.82,.4); local close=CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT')
@@ -12,6 +12,7 @@ local status=label(18,-72,'Open the Auction House to scan.')
 local function button(x,y,w,text,fn) local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate'); b:SetSize(w,24); b:SetPoint('TOPLEFT',x,y); b:SetText(text); b:SetScript('OnClick',fn); return b end
 local function edit(x,y,w) local e=CreateFrame('EditBox',nil,f,'InputBoxTemplate'); e:SetSize(w,24); e:SetPoint('TOPLEFT',x,y); e:SetAutoFocus(false); return e end
 local job
+local checkAlarms, purchaseActive, buy, buyAllButton
 local activeID,range,refresh,graph
 local graphMode="list"
 local listModeButton,itemModeButton
@@ -38,25 +39,25 @@ local leftPanel=panel(12,-96,220,655);local rightPanel=panel(242,-96,746,655)
 label(24,-108,'Shopping lists');local listName=edit(24,-134,194);listName:SetMaxLetters(60)
 local heading=label(256,-108,'Shopping list');local item=edit(258,-140,360);local qty=edit(638,-140,65);qty:SetNumeric(false);qty:SetText('1');label(638,-123,'Quantity')
 local placeholder=item:CreateFontString(nil,'OVERLAY','GameFontDisable');placeholder:SetPoint('LEFT',5,0);placeholder:SetText('Search item name...')
-local summary=label(256,-404,'');local lastScan=label(580,-72,'Last scan: never');local graphTitle=label(256,-436,'Select an item to view price history');local stats=label(256,-810,'')
+local summary=label(256,-404,'');local lastScan=label(580,-72,'Last scan: never');local graphTitle=label(466,-436,'Select an item to view price history');local stats=label(256,-810,'')
 local function row(x,y,w,h) local r=CreateFrame('Button',nil,f);r:SetPoint('TOPLEFT',x,y);r:SetSize(w,h);r.bg=r:CreateTexture(nil,'BACKGROUND');r.bg:SetAllPoints();r.bg:SetColorTexture(.55,.39,.12,.45);r.bg:Hide();r:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD');return r end
 local function cell(r,x,w,align) local s=r:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');s:SetPoint('LEFT',x,0);s:SetWidth(w);s:SetJustifyH(align or 'LEFT');s:SetWordWrap(false);return s end
 local function selectList(n) selected=n;db.selected=n;activeID=nil;graphMode="list";itemOffset=0;listName:SetText(n);refresh() end
 for i=1,17 do local r=row(24,-218-(i-1)*27,194,25);r.text=cell(r,5,184);r:SetScript('OnClick',function(self) if self.key then selectList(self.key) end end);listRows[i]=r end
 local function validName() return listName:GetText():match('^%s*(.-)%s*$') end
 button(24,-164,94,'New list',function() if not db then return end;local n=validName();if n=='' or db.lists[n] then status:SetText('Enter a new, unique list name');return end;db.lists[n]={};listOffset=0;selectList(n) end)
-button(122,-164,96,'Rename',function() if not db then return end;local n=validName();if n=='' or db.lists[n] then status:SetText('Enter a new, unique list name');return end;db.lists[n]=db.lists[selected];db.lists[selected]=nil;for _,m in pairs(db.markets) do if m.listReset then m.listReset[n]=m.listReset[selected];m.listReset[selected]=nil end end;selectList(n) end)
-StaticPopupDialogs.FOREVERMARKET_DELETE={text='Delete shopping list %s?',button1=YES,button2=NO,OnAccept=function(self,data) if not db or not db.lists[data] then return end;db.lists[data]=nil;for _,m in pairs(db.markets) do if m.listReset then m.listReset[data]=nil end end;if not next(db.lists) then db.lists.Default={} end;listOffset=0;selectList(next(db.lists)) end,timeout=0,whileDead=true,hideOnEscape=true}
+button(122,-164,96,'Rename',function() if not db then return end;local n=validName();if n=='' or db.lists[n] then status:SetText('Enter a new, unique list name');return end;db.lists[n]=db.lists[selected];db.lists[selected]=nil;for _,m in pairs(db.markets) do if m.alarms and m.alarms.lists then m.alarms.lists[n]=m.alarms.lists[selected];m.alarms.lists[selected]=nil end end;for _,m in pairs(db.markets) do if m.listReset then m.listReset[n]=m.listReset[selected];m.listReset[selected]=nil end end;selectList(n) end)
+StaticPopupDialogs.FOREVERMARKET_DELETE={text='Delete shopping list %s?',button1=YES,button2=NO,OnAccept=function(self,data) if not db or not db.lists[data] then return end;db.lists[data]=nil;for _,m in pairs(db.markets) do if m.alarms and m.alarms.lists then m.alarms.lists[data]=nil end end;for _,m in pairs(db.markets) do if m.listReset then m.listReset[data]=nil end end;if not next(db.lists) then db.lists.Default={} end;listOffset=0;selectList(next(db.lists)) end,timeout=0,whileDead=true,hideOnEscape=true}
 button(24,-190,194,'Delete selected list',function() if db then StaticPopup_Show('FOREVERMARKET_DELETE',selected,nil,selected) end end)
 local function resolve(text) local id=tonumber(text:match('item:(%d+)') or text);if id and id>0 and id%1==0 then return id end;for k in pairs(market.latest) do if nameOf(k):lower()==text:lower() then return k end end;local _,link=GetItemInfo(text);return link and tonumber(link:match('item:(%d+)')) end
 local function addItem() if not db then return end;local text=item:GetText():match('^%s*(.-)%s*$');local id=(pickedName==text and pickedID) or resolve(text);if id then id=tonumber(id) or id end;local n=tonumber(qty:GetText());if not id or not n or n<1 or n%1~=0 then status:SetText('Choose a known item name and positive quantity');return end;local l=db.lists[selected];l[id]=(l[id] or 0)+n;activeID=id;pickedID=nil;pickedName=nil;item:SetText('');item:ClearFocus();qty:ClearFocus();refresh();status:SetText('Added '..n..' x '..nameOf(id)) end
 button(716,-140,78,'Add',addItem)
 button(800,-140,88,'Remove',function() if db and activeID then db.lists[selected][activeID]=nil;activeID=nil;refresh() end end)
 item:SetScript('OnEnterPressed',addItem)
-label(260,-178,'Item');label(445,-178,'Category');label(555,-178,'Qty');label(660,-178,'Unit price');label(845,-178,'Total price')
+label(260,-178,'Item');label(445,-178,'Category');label(555,-178,'Qty');label(620,-178,'Unit price');label(760,-178,'Total price')
 for i=1,8 do local r=row(256,-198-(i-1)*24,720,23);r.name=cell(r,25,160);r.category=cell(r,190,95);r.icon=r:CreateTexture(nil,'ARTWORK');r.icon:SetSize(18,18);r.icon:SetPoint('LEFT',3,0);r:SetScript('OnEnter',function(self) itemTip(self,self.id) end);r:SetScript('OnLeave',function() GameTooltip:Hide() end);r.qty=CreateFrame('EditBox',nil,r,'InputBoxTemplate');r.qty:SetSize(60,20);r.qty:SetPoint('LEFT',285,0);r.qty:SetAutoFocus(false);r.qty:SetNumeric(true);r.qty:SetMaxLetters(8);r.qty:SetJustifyH('RIGHT');
 local function commit(e) if refreshing or not db or not e.boundID then return end;local l=db.lists[e.boundList];if not l or not l[e.boundID] then return end;local n=tonumber(e:GetText());if n and n>=1 and n%1==0 then if l[e.boundID]~=n then l[e.boundID]=n;refresh() end else e:SetText(tostring(l[e.boundID]));status:SetText('Quantity must be a positive whole number') end end
-r.qty:SetScript('OnEditFocusLost',commit);r.qty:SetScript('OnEnterPressed',function(e) e:ClearFocus() end);r.qty:SetScript('OnEscapePressed',function(e) local l=db.lists[e.boundList];if l and l[e.boundID] then e:SetText(tostring(l[e.boundID])) end;e:ClearFocus() end);r.unit=cell(r,355,165,'RIGHT');r.total=cell(r,535,180,'RIGHT');r:SetScript('OnClick',function(self) if self.id then activeID=self.id;graphMode="item";refresh() end end);rows[i]=r end
+r.qty:SetScript('OnEditFocusLost',commit);r.qty:SetScript('OnEnterPressed',function(e) e:ClearFocus() end);r.qty:SetScript('OnEscapePressed',function(e) local l=db.lists[e.boundList];if l and l[e.boundID] then e:SetText(tostring(l[e.boundID])) end;e:ClearFocus() end);r.unit=cell(r,355,125,'RIGHT');r.total=cell(r,490,140,'RIGHT');r.buy=CreateFrame('Button',nil,r,'UIPanelButtonTemplate');r.buy:SetSize(76,22);r.buy:SetPoint('LEFT',640,0);r.buy:SetText('Buy');r.buy:GetFontString():SetTextColor(.64,.83,.60);r.buy:SetScript('OnClick',function() if r.id and buy then buy(false,r.id) end end);r:SetScript('OnClick',function(self) if self.id then activeID=self.id;graphMode="item";refresh() end end);rows[i]=r end
 local function scroll(delta,which) if which=='list' then listOffset=math.max(0,listOffset-delta) else itemOffset=math.max(0,itemOffset-delta) end;refresh() end
 for _,r in ipairs(listRows) do r:EnableMouseWheel(true);r:SetScript('OnMouseWheel',function(_,d) scroll(d,'list') end) end
 for _,r in ipairs(rows) do r:EnableMouseWheel(true);r:SetScript('OnMouseWheel',function(_,d) scroll(d,'item') end) end
@@ -95,7 +96,7 @@ local function listHistory(list,history,cutoff)
 end
 for i=1,1000 do local p=CreateFrame('Button',nil,plot);p:SetSize(7,7);p:SetFrameLevel(plot:GetFrameLevel()+2);local t=p:CreateTexture(nil,'ARTWORK');t:SetAllPoints();t:SetColorTexture(.35,.85,.45,1);p:Hide();p:SetScript('OnEnter',function(self) if self.obs then GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText(date('%a %d %b %Y %H:%M',self.obs.t));GameTooltip:AddLine(money(self.obs.p));if self.obs.q then GameTooltip:AddLine('Available: '..self.obs.q) end;GameTooltip:Show() end end);p:SetScript('OnLeave',function() GameTooltip:Hide() end);points[i]=p;if i<1000 then local l=plot:CreateLine(nil,'ARTWORK');l:SetThickness(2);l:SetColorTexture(.35,.75,.4,1);l:Hide();lines[i]=l end end
 graph=function(id) for seconds,b in pairs(rangeButtons) do local chosen=seconds==range;b:SetText(chosen and ('['..rangeNames[seconds]..']') or rangeNames[seconds]);b:GetFontString():SetTextColor(chosen and 1 or .85,chosen and .82 or .85,chosen and .4 or .85) end;for _,p in ipairs(points) do p:Hide() end;for _,l in ipairs(lines) do l:Hide() end;axisTop:SetText('');axisBottom:SetText('');startLabel:SetText('');endLabel:SetText('');stats:SetText('');graphDetails:SetText('');listModeButton:SetEnabled(graphMode~='list');itemModeButton:SetEnabled(graphMode~='item');local source;if graphMode=='list' then graphTitle:SetText((selected or 'Shopping list')..' - estimated total history');source=listHistory(db.lists[selected],market.history,market.listReset and market.listReset[selected]) else if not id then graphTitle:SetText('Select an item to view price history');return end;graphTitle:SetText(nameOf(id)..' - unit price history');source=market.history[id] or {} end;local now=time();local h={};for _,v in ipairs(source) do if v.t and v.p and v.t<=now and (range==0 or v.t>=now-range) then h[#h+1]=v end end;table.sort(h,function(a,b)return a.t<b.t end);local first,last=graphBounds(h,range,now);if range>0 or #h>0 then startLabel:SetText(date('%d %b %H:%M',first));endLabel:SetText(date('%d %b %H:%M',last)) end;if #h==0 then stats:SetText(rangeNames[range]..' | 0 scans | '..(graphMode=='list' and 'No complete list observations' or 'No observations'));return end;local lo,hi,sum=math.huge,0,0;local cheapest;for _,v in ipairs(h) do if v.p<lo then lo=v.p;cheapest=v end;hi=math.max(hi,v.p);sum=sum+v.p end;local px,py;for i=math.max(1,#h-999),#h do local k=i-math.max(1,#h-999)+1;local v=h[i];local x=last==first and 320 or 5+630*(v.t-first)/(last-first);local y=hi==lo and 85 or 5+160*(v.p-lo)/(hi-lo);local p=points[k];p:ClearAllPoints();p:SetPoint('CENTER',plot,'BOTTOMLEFT',x,y);p.obs=v;p:Show();if px then local l=lines[k-1];l:SetStartPoint('BOTTOMLEFT',plot,px,py);l:SetEndPoint('BOTTOMLEFT',plot,x,y);l:Show() end;px,py=x,y end;axisTop:SetText(money(hi));axisBottom:SetText(money(lo));startLabel:SetText(date('%d %b %H:%M',first));endLabel:SetText(date('%d %b %H:%M',last));local avg=sum/#h;local current=h[#h].p;stats:SetText('Low: '..money(lo)..' | Avg: '..money(avg)..' | High: '..money(hi)..' | '..#h..' scans | '..rangeNames[range]);graphDetails:SetText('Cheapest: '..date('%a %d %b %H:%M',cheapest.t)..' | Latest vs avg: '..string.format('%+.1f%%',100*(current/avg-1))..' | Savings vs high: '..money(hi-current)) end
-refresh=function() if not db then return end;refreshing=true;local names={};for n in pairs(db.lists) do names[#names+1]=n end;table.sort(names);listOffset=math.min(listOffset,math.max(0,#names-#listRows));for i,r in ipairs(listRows) do local n=names[i+listOffset];r.key=n;if n then r.text:SetText(n);r.bg:SetShown(n==selected);r:Show() else r:Hide() end end;local l=db.lists[selected] or {};local ids={};local total,missing=0,0;for id,n in pairs(l) do ids[#ids+1]=id;local d=market.latest[id];if d and d[1] then total=total+d[1].p*n else missing=missing+1 end end;table.sort(ids,function(a,b)return nameOf(a)<nameOf(b) end);itemOffset=math.min(itemOffset,math.max(0,#ids-#rows));for i,r in ipairs(rows) do local id=ids[i+itemOffset];if r.qty.boundID~=id or r.qty.boundList~=selected then r.qty:ClearFocus() end;r.qty.boundID=id;r.qty.boundList=selected;r.id=id;if id then local d=market.latest[id];local p=d and d[1] and d[1].p;r.name:SetText(nameOf(id));r.category:SetText(category(id));r.icon:SetTexture(GetItemIcon(id));if not r.qty:HasFocus() then r.qty:SetText(tostring(l[id])) end;r.unit:SetText(money(p));r.total:SetText(p and money(p*l[id]) or '--');r.bg:SetShown(id==activeID);r:Show() else r:Hide() end end;heading:SetText(selected);summary:SetText('Estimated list total: '..money(total)..(missing>0 and (' | '..missing..' missing prices') or '')..' | '..#ids..' items');lastScan:SetText('Last scan: '..(market.time and date('%a %d %b %H:%M',market.time) or 'never'));graph(activeID);refreshing=false end
+refresh=function() if not db then return end;refreshing=true;local names={};for n in pairs(db.lists) do names[#names+1]=n end;table.sort(names);listOffset=math.min(listOffset,math.max(0,#names-#listRows));for i,r in ipairs(listRows) do local n=names[i+listOffset];r.key=n;if n then r.text:SetText(n);r.bg:SetShown(n==selected);r:Show() else r:Hide() end end;local l=db.lists[selected] or {};local ids={};local total,missing=0,0;for id,n in pairs(l) do ids[#ids+1]=id;local d=market.latest[id];if d and d[1] then total=total+d[1].p*n else missing=missing+1 end end;table.sort(ids,function(a,b)return nameOf(a)<nameOf(b) end);itemOffset=math.min(itemOffset,math.max(0,#ids-#rows));for i,r in ipairs(rows) do local id=ids[i+itemOffset];if r.qty.boundID~=id or r.qty.boundList~=selected then r.qty:ClearFocus() end;r.qty.boundID=id;r.qty.boundList=selected;r.id=id;if id then local d=market.latest[id];local p=d and d[1] and d[1].p;r.name:SetText(nameOf(id));r.category:SetText(category(id));r.icon:SetTexture(GetItemIcon(id));if not r.qty:HasFocus() then r.qty:SetText(tostring(l[id])) end;r.unit:SetText(money(p));r.total:SetText(p and money(p*l[id]) or '--');r.bg:SetShown(id==activeID);r:Show() else r:Hide() end end;heading:SetText(selected);local visible=math.min(#rows,math.max(0,#ids-itemOffset));local footerY=-198-visible*24-3;summary:ClearAllPoints();summary:SetPoint('TOPLEFT',f,'TOPLEFT',256,footerY-4);if buyAllButton then buyAllButton:ClearAllPoints();buyAllButton:SetPoint('TOPLEFT',f,'TOPLEFT',896,footerY);buyAllButton:SetShown(#ids>0) end;summary:SetText('Estimated list total: '..money(total)..(missing>0 and (' | '..missing..' missing prices') or '')..' | '..#ids..' items');lastScan:SetText('Last scan: '..(market.time and date('%a %d %b %H:%M',market.time) or 'never'));graph(activeID);refreshing=false end
 StaticPopupDialogs.FM_RESET_HISTORY={text='%s\nShopping lists and latest prices are retained.',button1=YES,button2=NO,timeout=0,whileDead=true,hideOnEscape=true,OnAccept=function(_,data)
  if not data or data.market~=market or job then status:SetText('Cannot reset history while scanning.');return end
  if data.id then market.history[data.id]=nil
@@ -164,7 +165,7 @@ local function advance()
  local j=job;if not j then return end
  j.i=j.i+1;j.phase='ready';j.since=GetTime();j.key=nil;j.depth=nil;j.fallback=nil;j.matches=nil
  if j.i>#j.ids then
-  market.time=time();market.source='event';refresh();setProgress(100);cancel('Complete: '..j.good..' updated, '..j.bad..' failed');return
+  market.time=time();market.source='event';refresh();setProgress(100);cancel('Complete: '..j.good..' updated, '..j.bad..' failed');if checkAlarms then checkAlarms(j.stamp) end;return
  end
 end
 local function save(depth,approx)
@@ -176,14 +177,14 @@ end
 local function fail(msg) if not job then return end;log(msg);job.bad=job.bad+1;advance() end
 local function scan()
  if not opened then status:SetText('Open Auction House first.');return end
- if job then return end
+ if job or purchaseActive then return end
  local seen,ids={},{};for _,l in pairs(db.lists) do for id in pairs(l) do if not seen[id] then seen[id]=true;ids[#ids+1]=id end end end
  table.sort(ids);if #ids==0 then status:SetText('Add items to a shopping list first.');return end
  job={stamp=time(),ids=ids,i=1,good=0,bad=0,phase='ready',since=GetTime(),started=GetTime()};setProgress(0);log('Shopping list scan: '..#ids..' items')
 end
 local function fullScan()
  if not opened then status:SetText('Open Auction House first.');return end
- if job then return end
+ if job or purchaseActive then return end
  job={full=true,phase='fullWait',since=GetTime(),started=GetTime(),data={},keys={},pages=0,count=0,previous=0}
  for _ in pairs(market.latest) do job.previous=job.previous+1 end
  setProgress(0,'Waiting');log('Full browse scan requested')
@@ -214,7 +215,7 @@ local function fullResult(event, payload)
   if not next(j.data) then cancel('No browse results; previous prices retained.');return end
   local t=time();market.latest=j.data;market.approx={}
   for id,d in pairs(j.data) do market.approx[id]=true;local h=market.history[id] or {};market.history[id]=h;h[#h+1]={t=t,p=d[1].p,q=d[1].q,source='Full browse'};while #h>1000 do table.remove(h,1) end end
-  market.meta={};for id in pairs(j.data) do market.meta[id]={t=t,source='Full browse'} end;market.time=t;market.source='event';refresh();setProgress(100);cancel('Full browse scan complete: '..j.count..' item keys')
+  market.meta={};for id in pairs(j.data) do market.meta[id]={t=t,source='Full browse'} end;market.time=t;market.source='event';refresh();setProgress(100);cancel('Full browse scan complete: '..j.count..' item keys');if checkAlarms then checkAlarms(t) end
  else j.phase='fullMore';j.since=GetTime() end
 end
 button(232,-40,115,'Copy debug',function()
@@ -259,6 +260,47 @@ local function result(event,arg)
    j.matches=nil;save(p and {{p=p,q=q}} or {},true)
   end
 
+end
+-- Price alarms and user-confirmed native purchase queue.
+do
+ local function alarms()
+  market.alarms=market.alarms or {items={},lists={}}
+  return market.alarms
+ end
+ local alert=CreateFrame('Frame',nil,UIParent,'BackdropTemplate');alert:SetSize(470,180);alert:SetPoint('CENTER',0,180);alert:SetFrameStrata('DIALOG');alert:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});alert:SetBackdropColor(.03,.09,.03,.97);alert:Hide()
+ local message=alert:CreateFontString(nil,'OVERLAY','GameFontNormal');message:SetPoint('TOPLEFT',15,-15);message:SetWidth(440);message:SetJustifyH('LEFT')
+ local dismiss=CreateFrame('Button',nil,alert,'UIPanelButtonTemplate');dismiss:SetSize(100,24);dismiss:SetPoint('BOTTOM',0,12);dismiss:SetText('Dismiss');dismiss:SetScript('OnClick',function() alert:Hide() end)
+ checkAlarms=function(stamp)
+  local a=alarms();local hits={}
+  local function evaluate(rule,p,name)
+   if not p then return end
+   local hit=p<=rule.target
+   if hit and not rule.hit then hits[#hits+1]=name..': '..money(p)..' (target '..money(rule.target)..')' end
+   rule.hit=hit
+  end
+  local function fresh(id) local m=market.meta and market.meta[id];local d=market.latest[id];if m and m.t==stamp and d and d[1] then return d[1].p end end
+  for id,r in pairs(a.items) do evaluate(r,fresh(id),nameOf(id)) end
+  for n,r in pairs(a.lists) do local l=db.lists[n];local total=0;local valid=l and next(l);if valid then for id,q in pairs(l) do local p=fresh(id);if not p then valid=false;break end;total=total+p*q end end;if valid then evaluate(r,total,n) end end
+  if #hits>0 then for _,v in ipairs(hits) do print('Forever Market low price: '..v) end;message:SetText('Low price alert!\n'..table.concat(hits,'\n',1,math.min(4,#hits))..(#hits>4 and '\nMore alerts in chat.' or ''));alert:Show();if PlaySound and SOUNDKIT then pcall(PlaySound,SOUNDKIT.RAID_WARNING or 8959) end end
+ end
+ StaticPopupDialogs.FM_ALARM={text='%s\nEnter target in gold (e.g. 0.92). Enter 0 to disable.',button1='Save',button2=CANCEL,hasEditBox=true,timeout=0,whileDead=true,hideOnEscape=true,OnShow=function(self,data) self.editBox:SetText(data.old and tostring(data.old.target/10000) or '');self.editBox:SetFocus() end,OnAccept=function(self,data) local n=tonumber(self.editBox:GetText());if not n or n<0 or n>100000000 then status:SetText('Invalid alarm target');return end;local p=math.floor(n*10000+.5);data.rules[data.key]=p>0 and {target=p,hit=false} or nil;status:SetText(p>0 and ('Alarm saved: '..money(p)) or 'Alarm disabled');refresh() end}
+ local function alarm(kind) if not market then return end;local a=alarms();local key=kind=='item' and activeID or selected;if kind=='item' and not activeID then status:SetText('Select an item first');return end;local rules=kind=='item' and a.items or a.lists;StaticPopup_Show('FM_ALARM',kind=='item' and nameOf(key) or key,nil,{rules=rules,key=key,old=rules[key]}) end
+ button(256,-430,94,'Item alarm',function() alarm('item') end)
+ button(356,-430,96,'List alarm',function() alarm('list') end)
+ local queue,at,spent
+ local w=CreateFrame('Frame',nil,UIParent,'BackdropTemplate');w:SetSize(480,250);w:SetPoint('CENTER');w:SetFrameStrata('DIALOG');w:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});w:SetBackdropColor(0,0,0,.96);w:Hide()
+ local text=w:CreateFontString(nil,'OVERLAY','GameFontNormal');text:SetPoint('TOPLEFT',15,-15);text:SetWidth(450);text:SetJustifyH('LEFT')
+ local function qb(x,y,label,fn) local b=CreateFrame('Button',nil,w,'UIPanelButtonTemplate');b:SetSize(140,24);b:SetPoint('TOPLEFT',x,y);b:SetText(label);b:SetScript('OnClick',fn);return b end
+ local function stop() purchaseActive=nil;w:Hide();queue=nil end
+ local function showNext() local r=queue and queue[at];if not r then stop();status:SetText('Purchase queue finished');return end;text:SetText('Purchase queue '..at..' / '..#queue..'\n'..nameOf(r.id)..' x '..r.q..'\nRecorded estimate: '..money(r.p and r.p*r.q)..'\nAvailable gold: '..money(GetMoney())..'\nSearch in the native Auction House, check live price and quantity, and confirm there. Mark done only after buying.');end
+ qb(15,-145,'Search item',function() if not opened then stop();return end;local r=queue[at];if not AH.IsThrottledMessageSystemReady() then status:SetText('Auction House busy');return end;local ok,err=pcall(AH.SendBrowseQuery,{searchString=nameOf(r.id),sorts={},filters={},itemClassFilters={}});if not ok then status:SetText(tostring(err)) end end)
+ qb(165,-145,'Mark purchased',function() at=at+1;showNext() end)
+ qb(315,-145,'Skip',function() at=at+1;showNext() end)
+ qb(165,-185,'Cancel queue',stop)
+ w:SetScript('OnHide',function() purchaseActive=nil;queue=nil end)
+ w:RegisterEvent('AUCTION_HOUSE_CLOSED');w:SetScript('OnEvent',stop)
+ buy=function(all,itemID) if not opened or job or purchaseActive then status:SetText('Open AH and finish active scan first');return end;queue={};for id,q in pairs(db.lists[selected]) do if all or id==itemID then local d=market.latest[id];queue[#queue+1]={id=id,q=q,p=d and d[1] and d[1].p} end end;if #queue==0 then status:SetText('Select an item or nonempty list');return end;table.sort(queue,function(a,b)return nameOf(a.id)<nameOf(b.id) end);at=1;purchaseActive=true;w:Show();showNext() end
+ buyAllButton=button(896,-404,76,'Buy all',function() buy(true) end);buyAllButton:GetFontString():SetTextColor(.64,.83,.60);buyAllButton:Hide()
 end
 f:RegisterEvent('AUCTION_HOUSE_BROWSE_RESULTS_ADDED');f:RegisterEvent('AUCTION_HOUSE_BROWSE_FAILURE');f:RegisterEvent('AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED');f:RegisterEvent('ADDON_LOADED');f:RegisterEvent('AUCTION_HOUSE_SHOW');f:RegisterEvent('AUCTION_HOUSE_CLOSED');f:RegisterEvent('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED');f:RegisterEvent('COMMODITY_SEARCH_RESULTS_UPDATED');f:RegisterEvent('ITEM_SEARCH_RESULTS_UPDATED')
 f:SetScript('OnEvent',function(_,event,arg)
