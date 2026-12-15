@@ -2,6 +2,6 @@
 ## Title: Forever Market
 ## Author: qip pie - EuPVP
 ## Notes: Shopping lists and auction price history
-## Version: 0.3.2
+## Version: 0.3.3
 ## SavedVariables: ForeverBuyDB
 ForeverMarket.lua
