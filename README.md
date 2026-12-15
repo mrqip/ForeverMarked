@@ -2,7 +2,7 @@
 
 **Auction House price tracking, shopping lists and historical market analysis for World of Warcraft: Forever.**
 
-![Version](https://img.shields.io/badge/version-0.2.8-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
+![Version](https://img.shields.io/badge/version-0.2.9-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
 
 Developed by **qip pie - EuPVP**.
 
@@ -20,6 +20,8 @@ Forever Market helps you decide when to buy items by collecting Auction House pr
 - Historical line graphs for individual items and entire shopping lists.
 - 24-hour, 7-day, 30-day and all-time graph views.
 - Lowest, average and highest observed prices, cheapest recorded date and time, and comparison with historical prices.
+- Item categories, icons and tooltips showing available quantity, price source and timestamp.
+- Reset individual item history or all history for the current market without deleting shopping lists.
 - Persistent local price history and shopping lists.
 - Translucent black interface with gold accents and visible addon version.
 
@@ -30,10 +32,19 @@ Forever Market helps you decide when to buy items by collecting Auction House pr
 | Game | World of Warcraft: Forever |
 | Tested client | 1.60.1 (build 71346) |
 | Interface | 16001 |
-| Current version | 0.2.8 |
+| Current version | 0.2.9 |
 | Dependencies | None |
 
 The full browse scanner and shopping list item addition have been confirmed working in earlier builds on this client. Other client versions and all features of the latest build have not been comprehensively tested.
+
+## Changes in v0.2.9
+
+- Both scan modes now use browse minimum prices, avoiding the previous item buyout division issue.
+- Shopping list scans match exact item IDs and handle browse pagination.
+- Categories, item icons, price diagnostics and history reset controls have been added.
+- Previously recorded incorrect prices are not automatically removed.
+
+The v0.2.9 changes still require in-game verification.
 
 ## Installation
 
@@ -96,7 +107,7 @@ Graphs reflect observed scans, not continuous market monitoring or guaranteed fu
 
 The current addon stores its data locally using WoW SavedVariables (`ForeverBuyDB`). It does not connect to an external web service.
 
-Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.2.8.
+Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.2.9.
 
 ## License
 
