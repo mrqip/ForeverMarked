@@ -2,7 +2,7 @@
 
 **Auction House price tracking, shopping lists and historical market analysis for World of Warcraft: Forever.**
 
-![Version](https://img.shields.io/badge/version-0.3.5-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
+![Version](https://img.shields.io/badge/version-0.3.6-blue) ![Interface](https://img.shields.io/badge/interface-16001-gold) ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)
 
 Developed by **qip pie - EuPVP**.
 
@@ -32,10 +32,20 @@ Forever Market helps you decide when to buy items by collecting Auction House pr
 | Game | World of Warcraft: Forever |
 | Tested client | 1.60.1 (build 71346) |
 | Interface | 16001 |
-| Current version | 0.3.5 |
+| Current version | 0.3.6 |
 | Dependencies | None |
 
 The full browse scanner and shopping list item addition have been confirmed working in earlier builds on this client. Other client versions and all features of the latest build have not been comprehensively tested.
+
+## Changes in v0.3.6
+
+- Replaced the old alarm input popup with a dedicated editor using separate gold, silver and copper fields.
+- Item alarm targets appear alongside item prices; list targets appear next to the list total.
+- Save, disable or test an alarm, and select sound, popup and chat notifications independently.
+- Existing alarm targets and shopping lists are retained.
+- Matching alarms use fresh prices from completed scans, trigger at or below the target and re-arm after a later scan goes above it.
+
+Lua syntax and simulated Auction House tests passed. Live in-game verification remains pending.
 
 ## Changes in v0.3.5
 
@@ -64,13 +74,14 @@ All resets require confirmation and preserve shopping lists, quantities and late
 
 In-game verification of this update is pending.
 
-## Purchasing and low-price alarms (v0.3.4–v0.3.5)
+## Purchasing and low-price alarms
 
-- Each item has a Buy button after its total price.
+- Each item has a Buy button to the right of its total price and price alarm.
 - Buy all appears beneath the visible item rows and queues the entire selected list.
 - The purchase queue supports searching, manually marking purchases complete, skipping and cancelling. Actual purchases must be confirmed in the native Auction House; automated purchasing and live quote protection are not implemented.
-- Item alarm sets a unit-price target; List alarm sets an estimated total-price target. Enter targets in gold, or 0 to disable.
-- Alarms are evaluated after completed scans using fresh observations, trigger at or below the target, and rearm above it. Notifications include a popup, chat and sound where supported.
+- Click **Set alarm** in an item row to set a unit-price target for that item across all lists. Click **Set alarm** next to the list total to set an estimated total-price target for the selected list.
+- Enter gold, silver (0–99) and copper (0–99), choose notification methods, then click **Save alarm**. Click an existing target to edit it, or **Disable** to remove the alarm. **Test alarm** previews notifications without changing the saved rule.
+- Alarms are evaluated after completed scans using fresh observations, trigger at or below the target, and re-arm above it. A list alarm requires fresh prices for every item in the list; the total is still an estimate.
 
 In-game verification of these changes is pending.
 
@@ -135,7 +146,7 @@ Graphs reflect observed scans, not continuous market monitoring or guaranteed fu
 
 The current addon stores its data locally using WoW SavedVariables (`ForeverBuyDB`). It does not connect to an external web service.
 
-Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.3.5.
+Potential future improvements include community price synchronization through a transparent Windows/Linux companion client, a shared market database and weekday/hourly price heatmaps. These are planned concepts, not features of v0.3.6.
 
 ## License
 
